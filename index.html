@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Finanzas</title>
+  <!-- Estilos móviles rápidos con Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Cliente de Supabase desde CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto">
+
+  <header class="mb-6 text-center">
+    <h1 class="text-2xl font-bold text-slate-900">Mis Finanzas</h1>
+    <p class="text-sm text-slate-500">Registro rápido de gastos e ingresos</p>
+  </header>
+
+  <!-- Formulario de Registro -->
+  <form id="finance-form" class="bg-white p-5 rounded-2xl shadow-sm mb-6 space-y-4">
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tipo de transacción</label>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center justify-center p-2 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:text-red-700">
+          <input type="radio" name="tipo" value="Gasto" class="hidden" checked>
+          <span>💸 Gasto</span>
+        </label>
+        <label class="flex items-center justify-center p-2 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:bg-green-50 has-[:checked]:border-green-500 has-[:checked]:text-green-700">
+          <input type="radio" name="tipo" value="Ingreso" class="hidden">
+          <span>💰 Ingreso</span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
+      <input type="number" step="0.01" id="monto" placeholder="0.00" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Categoría</label>
+      <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <option value="Comida">Comida / Mercado</option>
+        <option value="Servicios">Servicios / Cuentas</option>
+        <option value="Transporte">Transporte / Combustible</option>
+        <option value="Entretenimiento">Entretenimiento</option>
+        <option value="Otros">Otros</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
+      <input type="text" id="descripcion" placeholder="Ej: Almuerzo, Gasolina..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+    </div>
+
+    <button type="submit" id="btn-guardar" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md transition-all">
+      Guardar Transacción
+    </button>
+  </form>
+
+  <!-- Historial Reciente -->
+  <section class="bg-white p-5 rounded-2xl shadow-sm">
+    <h2 class="text-base font-bold text-slate-900 mb-3">Últimos Movimientos</h2>
+    <div id="lista-movimientos" class="space-y-3">
+      <p class="text-xs text-slate-400 text-center py-4">Cargando datos...</p>
+    </div>
+  </section>
+
+  <!-- Lógica de Supabase -->
+  <script>
+    // Configuración de Supabase
+    const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
+    const SUPABASE_KEY = 'PEGA_AQUI_TU_PUBLISHABLE_KEY'; // Cambia esto por tu llave 'sb_publishable_...'
+    
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Guardar una nueva transacción
+    document.getElementById('finance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-guardar');
+      btn.disabled = true;
+      btn.innerText = 'Guardando...';
+
+      const tipo = document.querySelector('input[name="tipo"]:checked').value;
+      const monto = parseFloat(document.getElementById('monto').value);
+      const categoria = document.getElementById('categoria').value;
+      const descripcion = document.getElementById('descripcion').value;
+
+      const { error } = await db.from('transacciones').insert([{ tipo, monto, categoria, descripcion }]);
+
+      if (error) {
+        alert('Error al guardar: ' + error.message);
+      } else {
+        document.getElementById('finance-form').reset();
+        cargarTransacciones();
+      }
+      btn.disabled = false;
+      btn.innerText = 'Guardar Transacción';
+    });
+
+    // Cargar las últimas transacciones
+    async function cargarTransacciones() {
+      const contenedor = document.getElementById('lista-movimientos');
+      const { data, error } = await db
+        .from('transacciones')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) {
+        contenedor.innerHTML = `<p class="text-xs text-red-500 text-center py-2">Error al cargar datos</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        contenedor.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No hay movimientos registrados.</p>`;
+        return;
+      }
+
+      contenedor.innerHTML = data.map(item => `
+        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+          <div>
+            <p class="font-medium text-sm text-slate-800">${item.descripcion || item.categoria}</p>
+            <p class="text-xs text-slate-400">${item.categoria} • ${new Date(item.created_at).toLocaleDateString()}</p>
+          </div>
+          <span class="font-bold text-sm ${item.tipo === 'Ingreso' ? 'text-green-600' : 'text-red-500'}">
+            ${item.tipo === 'Ingreso' ? '+' : '-'}$${parseFloat(item.monto).toFixed(2)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // Cargar al iniciar
+    cargarTransacciones();
+  </script>
+</body>
+</html>
