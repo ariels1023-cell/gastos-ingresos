@@ -3,135 +3,310 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Control de Finanzas</title>
-  <!-- Estilos móviles rápidos con Tailwind CSS -->
+  <title>Control de Finanzas Pro</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Cliente de Supabase desde CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto">
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto mb-24">
 
-  <header class="mb-6 text-center">
+  <header class="mb-4 flex justify-between items-center">
     <h1 class="text-2xl font-bold text-slate-900">Mis Finanzas</h1>
-    <p class="text-sm text-slate-500">Registro rápido de gastos e ingresos</p>
+    <button onclick="exportarCSV()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700">⬇️ Exportar CSV</button>
   </header>
 
-  <!-- Formulario de Registro -->
-  <form id="finance-form" class="bg-white p-5 rounded-2xl shadow-sm mb-6 space-y-4">
-    <div>
-      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tipo de transacción</label>
-      <div class="grid grid-cols-2 gap-2">
-        <label class="flex items-center justify-center p-2 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:bg-red-50 has-[:checked]:border-red-500 has-[:checked]:text-red-700">
-          <input type="radio" name="tipo" value="Gasto" class="hidden" checked>
-          <span>💸 Gasto</span>
-        </label>
-        <label class="flex items-center justify-center p-2 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:bg-green-50 has-[:checked]:border-green-500 has-[:checked]:text-green-700">
-          <input type="radio" name="tipo" value="Ingreso" class="hidden">
-          <span>💰 Ingreso</span>
-        </label>
+  <!-- PESTAÑA 1: REGISTRO -->
+  <div id="view-registro" class="view-section">
+    <form id="finance-form" class="bg-white p-5 rounded-2xl shadow-sm mb-6 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tipo</label>
+        <select id="tipo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+          <option value="Gasto">Gasto Realizado (Pagado)</option>
+          <option value="Ingreso">Ingreso</option>
+          <option value="Factura">Factura Programada (Pendiente)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
+        <input type="number" step="0.01" id="monto" placeholder="0.00" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Categoría</label>
+        <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+          <option value="Sueldo / Ingresos">💰 Sueldo / Ingresos</option>
+          <option value="Comida y Bebidas">🍔 Comida y Bebidas</option>
+          <option value="Automóvil">🚗 Automóvil (Cuota, Seguro, Gasolina)</option>
+          <option value="Hogar y Ferretería">🏠 Hogar, Reparaciones y Servicios</option>
+          <option value="Suscripciones y Software">💻 Suscripciones (IA, Software, Hosting)</option>
+          <option value="Mascotas">🐶 Mascotas</option>
+          <option value="Entretenimiento">🎢 Entretenimiento y Parques</option>
+          <option value="Otros">📦 Otros</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Fecha</label>
+          <input type="date" id="fecha" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="flex items-end pb-3">
+          <label class="flex items-center space-x-2 text-sm font-medium text-slate-700 cursor-pointer">
+            <input type="checkbox" id="recurrente" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
+            <span>¿Es mensual?</span>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
+        <input type="text" id="descripcion" placeholder="Ej: Condominio, Gasolina..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+      </div>
+
+      <button type="submit" id="btn-guardar" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md">Guardar Transacción</button>
+    </form>
+  </div>
+
+  <!-- PESTAÑA 2: ANÁLISIS -->
+  <div id="view-analisis" class="view-section hidden space-y-4">
+    <div class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-between">
+      <label class="text-sm font-bold text-slate-700">Mes a analizar:</label>
+      <input type="month" id="mes-analisis" class="p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" onchange="cargarAnalisis()">
+    </div>
+
+    <div class="grid grid-cols-2 gap-4">
+      <div class="bg-white p-4 rounded-2xl shadow-sm text-center border-t-4 border-green-500">
+        <p class="text-[10px] text-slate-500 uppercase font-bold">Ingresos Reales</p>
+        <p id="total-ingresos" class="text-xl font-bold text-slate-800">$0.00</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl shadow-sm text-center border-t-4 border-red-500">
+        <p class="text-[10px] text-slate-500 uppercase font-bold">Gastos Reales</p>
+        <p id="total-gastos" class="text-xl font-bold text-slate-800">$0.00</p>
       </div>
     </div>
-
-    <div>
-      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
-      <input type="number" step="0.01" id="monto" placeholder="0.00" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
-    </div>
-
-    <div>
-      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Categoría</label>
-      <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <option value="Comida">Comida / Mercado</option>
-        <option value="Servicios">Servicios / Cuentas</option>
-        <option value="Transporte">Transporte / Combustible</option>
-        <option value="Entretenimiento">Entretenimiento</option>
-        <option value="Otros">Otros</option>
-      </select>
-    </div>
-
-    <div>
-      <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
-      <input type="text" id="descripcion" placeholder="Ej: Almuerzo, Gasolina..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
-    </div>
-
-    <button type="submit" id="btn-guardar" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md transition-all">
-      Guardar Transacción
-    </button>
-  </form>
-
-  <!-- Historial Reciente -->
-  <section class="bg-white p-5 rounded-2xl shadow-sm">
-    <h2 class="text-base font-bold text-slate-900 mb-3">Últimos Movimientos</h2>
-    <div id="lista-movimientos" class="space-y-3">
-      <p class="text-xs text-slate-400 text-center py-4">Cargando datos...</p>
-    </div>
-  </section>
-
-  <!-- Lógica de Supabase -->
-  <script>
-    // Configuración de Supabase
-    const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
-    const SUPABASE_KEY = 'PEGA_AQUI_TU_PUBLISHABLE_KEY'; // Cambia esto por tu llave 'sb_publishable_...'
     
+    <div id="alerta-sobregiro" class="hidden bg-red-100 text-red-800 p-4 rounded-xl text-sm font-bold text-center">
+      ⚠️ Tus gastos superan tus ingresos este mes.
+    </div>
+
+    <div class="bg-white p-4 rounded-2xl shadow-sm">
+      <p class="text-sm font-bold text-slate-800 mb-3 text-center">Distribución de Gastos</p>
+      <canvas id="gastosChart"></canvas>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 3: CALENDARIO -->
+  <div id="view-calendario" class="view-section hidden bg-white p-4 rounded-2xl shadow-sm">
+    <p class="text-xs text-slate-500 mb-2 text-center">Toca los eventos <span class="text-orange-500 font-bold">naranjas</span> para marcarlos como pagados.</p>
+    <div id="calendar"></div>
+  </div>
+
+  <!-- NAVEGACIÓN INFERIOR -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around p-3 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
+    <button onclick="cambiarVista('registro')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">➕</span><span class="text-[10px] font-bold uppercase mt-1">Nuevo</span>
+    </button>
+    <button onclick="cambiarVista('analisis')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">📊</span><span class="text-[10px] font-bold uppercase mt-1">Análisis</span>
+    </button>
+    <button onclick="cambiarVista('calendario')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">📅</span><span class="text-[10px] font-bold uppercase mt-1">Calendario</span>
+    </button>
+  </nav>
+
+  <!-- LÓGICA PRINCIPAL -->
+  <script>
+    const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Guardar una nueva transacción
+    // Inicializaciones
+    document.getElementById('fecha').valueAsDate = new Date();
+    document.getElementById('mes-analisis').value = new Date().toISOString().slice(0, 7);
+    
+    let chartInstance = null;
+    let calendarInstance = null;
+
+    // Cambiar de Pestañas
+    function cambiarVista(vista) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + vista).classList.remove('hidden');
+      window.scrollTo(0, 0);
+      
+      if (vista === 'analisis') cargarAnalisis();
+      if (vista === 'calendario') cargarCalendario();
+    }
+
+    // Guardar Transacción (Con lógica de recurrencia)
     document.getElementById('finance-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btn-guardar');
-      btn.disabled = true;
-      btn.innerText = 'Guardando...';
+      btn.disabled = true; btn.innerText = 'Guardando...';
 
-      const tipo = document.querySelector('input[name="tipo"]:checked').value;
+      const tipoRaw = document.getElementById('tipo').value;
+      const tipo = tipoRaw === 'Factura' ? 'Gasto' : tipoRaw;
+      const estado = tipoRaw === 'Factura' ? 'Pendiente' : 'Pagado';
       const monto = parseFloat(document.getElementById('monto').value);
       const categoria = document.getElementById('categoria').value;
+      const fecha = document.getElementById('fecha').value;
       const descripcion = document.getElementById('descripcion').value;
+      const esRecurrente = document.getElementById('recurrente').checked;
 
-      const { error } = await db.from('transacciones').insert([{ tipo, monto, categoria, descripcion }]);
+      // Guardar el registro actual
+      let inserciones = [{ tipo, estado, monto, categoria, fecha, descripcion }];
 
-      if (error) {
-        alert('Error al guardar: ' + error.message);
-      } else {
-        document.getElementById('finance-form').reset();
-        cargarTransacciones();
+      // Si es recurrente, clonamos para el mes siguiente como "Pendiente"
+      if (esRecurrente) {
+        let fechaActual = new Date(fecha);
+        fechaActual.setMonth(fechaActual.getMonth() + 1);
+        const fechaMesSiguiente = fechaActual.toISOString().split('T')[0];
+        
+        inserciones.push({ 
+          tipo: 'Gasto', 
+          estado: 'Pendiente', 
+          monto, 
+          categoria, 
+          fecha: fechaMesSiguiente, 
+          descripcion: descripcion + ' (Automático)' 
+        });
       }
-      btn.disabled = false;
-      btn.innerText = 'Guardar Transacción';
+
+      const { error } = await db.from('transacciones').insert(inserciones);
+      
+      if (error) alert('Error al guardar: ' + error.message);
+      else {
+        alert(esRecurrente ? 'Guardado y programado para el mes siguiente' : 'Guardado con éxito');
+        document.getElementById('finance-form').reset();
+        document.getElementById('fecha').valueAsDate = new Date();
+      }
+      btn.disabled = false; btn.innerText = 'Guardar Transacción';
     });
 
-    // Cargar las últimas transacciones
-    async function cargarTransacciones() {
-      const contenedor = document.getElementById('lista-movimientos');
-      const { data, error } = await db
-        .from('transacciones')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(10);
+    // Cargar Análisis y Gráficos
+    async function cargarAnalisis() {
+      const mes = document.getElementById('mes-analisis').value; // Formato YYYY-MM
+      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`).eq('estado', 'Pagado');
+      
+      if(error) return;
 
-      if (error) {
-        contenedor.innerHTML = `<p class="text-xs text-red-500 text-center py-2">Error al cargar datos</p>`;
-        return;
-      }
+      let totalIngresos = 0;
+      let totalGastos = 0;
+      let gastosPorCategoria = {};
 
-      if (!data || data.length === 0) {
-        contenedor.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No hay movimientos registrados.</p>`;
-        return;
-      }
+      data.forEach(item => {
+        if (item.tipo === 'Ingreso') {
+          totalIngresos += parseFloat(item.monto);
+        } else {
+          let m = parseFloat(item.monto);
+          totalGastos += m;
+          gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + m;
+        }
+      });
 
-      contenedor.innerHTML = data.map(item => `
-        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
-          <div>
-            <p class="font-medium text-sm text-slate-800">${item.descripcion || item.categoria}</p>
-            <p class="text-xs text-slate-400">${item.categoria} • ${new Date(item.created_at).toLocaleDateString()}</p>
-          </div>
-          <span class="font-bold text-sm ${item.tipo === 'Ingreso' ? 'text-green-600' : 'text-red-500'}">
-            ${item.tipo === 'Ingreso' ? '+' : '-'}$${parseFloat(item.monto).toFixed(2)}
-          </span>
-        </div>
-      `).join('');
+      document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
+      document.getElementById('total-gastos').innerText = `$${totalGastos.toFixed(2)}`;
+
+      const alerta = document.getElementById('alerta-sobregiro');
+      if (totalGastos > totalIngresos && totalIngresos > 0) alerta.classList.remove('hidden');
+      else alerta.classList.add('hidden');
+
+      // Dibujar Gráfico
+      const labels = Object.keys(gastosPorCategoria);
+      const valores = Object.values(gastosPorCategoria);
+      
+      const ctx = document.getElementById('gastosChart').getContext('2d');
+      if(chartInstance) chartInstance.destroy();
+      
+      if(labels.length === 0) return; // No dibujar si no hay gastos
+
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{ 
+            data: valores, 
+            backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] 
+          }]
+        },
+        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+      });
     }
 
-    // Cargar al iniciar
-    cargarTransacciones();
+    // Cargar Calendario
+    async function cargarCalendario() {
+      const { data, error } = await db.from('transacciones').select('*');
+      if (error) return;
+      
+      const transacciones = data || [];
+
+      const eventos = transacciones.map(item => ({
+        id: item.id,
+        title: `${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto} ${item.descripcion}`,
+        start: item.fecha,
+        color: item.tipo === 'Ingreso' ? '#22c55e' : (item.estado === 'Pendiente' ? '#f59e0b' : '#ef4444'),
+        extendedProps: { estado: item.estado }
+      }));
+
+      const calendarEl = document.getElementById('calendar');
+      
+      setTimeout(() => {
+        if (!calendarInstance) {
+          calendarInstance = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: eventos,
+            height: 'auto',
+            locale: 'es',
+            headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
+            eventClick: async function(info) {
+              // Lógica de "Marcar como pagado"
+              if (info.event.extendedProps.estado === 'Pendiente') {
+                if (confirm(`¿Marcar "${info.event.title}" como pagado hoy?`)) {
+                  const { error } = await db.from('transacciones').update({estado: 'Pagado'}).eq('id', info.event.id);
+                  if(!error) {
+                    alert('Factura pagada.');
+                    cargarCalendario(); // Recargar
+                  }
+                }
+              }
+            }
+          });
+          calendarInstance.render();
+        } else {
+          calendarInstance.removeAllEvents();
+          calendarInstance.addEventSource(eventos);
+          calendarInstance.updateSize(); 
+        }
+      }, 50);
+    }
+
+    // Exportar a CSV
+    async function exportarCSV() {
+      const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
+      if (error || !data || data.length === 0) return alert('No hay datos para exportar.');
+
+      const headers = ['Fecha', 'Tipo', 'Estado', 'Categoría', 'Descripción', 'Monto'];
+      const csvRows = [headers.join(',')];
+
+      data.forEach(row => {
+        const valores = [
+          row.fecha, row.tipo, row.estado, 
+          `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto
+        ];
+        csvRows.push(valores.join(','));
+      });
+
+      const csvData = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(csvData);
+      const a = document.createElement('a');
+      a.setAttribute('hidden', '');
+      a.setAttribute('href', url);
+      a.setAttribute('download', `Finanzas_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
   </script>
 </body>
 </html>
