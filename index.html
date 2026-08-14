@@ -10,23 +10,38 @@
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
-</head>
   <style>
-    /* Forzar que el texto en el calendario salte a la siguiente línea y no se corte */
+    /* Diseño limpio y adaptado a móviles para el calendario */
+    .fc-toolbar-title {
+      font-size: 1.15rem !important; /* Título más pequeño para que entre en una línea */
+      text-transform: capitalize;
+    }
+    .fc-header-toolbar {
+      margin-bottom: 12px !important;
+      gap: 4px;
+    }
+    .fc-button {
+      padding: 4px 10px !important; /* Botones más estilizados */
+      font-size: 12px !important;
+      text-transform: capitalize;
+    }
     .fc-event-title {
-      white-space: normal !important;
-      word-wrap: break-word !important;
       font-size: 10px !important; 
-      line-height: 1.1 !important;
+      font-weight: bold;
+      text-align: center; /* Centramos el número */
+      white-space: nowrap !important; /* Evitamos que el número se parta en dos líneas */
     }
     .fc-event {
-      padding: 2px !important;
+      margin: 1px !important;
+      border: none !important;
+      border-radius: 4px !important;
+      padding: 2px 0 !important;
     }
-    /* Hacer los días un poco más altos para que quepan más cosas */
     .fc-daygrid-day-frame {
-      min-height: 70px !important; 
+      min-height: 55px !important; 
     }
   </style>
+</head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto mb-24 relative">
 
   <header class="mb-4 flex justify-between items-center">
@@ -87,7 +102,7 @@
     </form>
   </div>
 
-  <!-- PESTAÑA 2: HISTORIAL (NUEVA) -->
+  <!-- PESTAÑA 2: HISTORIAL -->
   <div id="view-historial" class="view-section hidden space-y-3">
     <div class="bg-white p-3 rounded-xl shadow-sm flex justify-between items-center mb-2">
       <h2 class="text-sm font-bold text-slate-800">Últimos Movimientos</h2>
@@ -128,7 +143,7 @@
 
   <!-- PESTAÑA 4: CALENDARIO -->
   <div id="view-calendario" class="view-section hidden bg-white p-4 rounded-2xl shadow-sm">
-    <p class="text-xs text-slate-500 mb-2 text-center">Toca los eventos <span class="text-orange-500 font-bold">naranjas</span> para marcarlos como pagados.</p>
+    <p class="text-xs text-slate-500 mb-2 text-center">Toca los montos <span class="text-orange-500 font-bold">naranjas</span> para pagarlos.</p>
     <div id="calendar"></div>
   </div>
 
@@ -158,7 +173,7 @@
     </div>
   </div>
 
-  <!-- NAVEGACIÓN INFERIOR (Añadimos un cuarto botón) -->
+  <!-- NAVEGACIÓN INFERIOR -->
   <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-between p-3 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
     <button onclick="cambiarVista('registro')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
       <span class="text-2xl">➕</span><span class="text-[9px] font-bold uppercase mt-1">Nuevo</span>
@@ -177,7 +192,7 @@
   <!-- LÓGICA PRINCIPAL -->
   <script>
     const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // ¡VUELVE A PEGAR TU LLAVE AQUÍ!
+    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // ¡Tu llave aquí!
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     document.getElementById('fecha').valueAsDate = new Date();
@@ -185,7 +200,7 @@
     
     let chartInstance = null;
     let calendarInstance = null;
-    let listaTransacciones = []; // Guardamos los datos para poder editarlos sin recargar
+    let listaTransacciones = [];
 
     function cambiarVista(vista) {
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -197,7 +212,7 @@
       if (vista === 'historial') cargarHistorial();
     }
 
-    // FORMULARIO NUEVO REGISTRO
+    // FORMULARIO
     document.getElementById('finance-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btn-guardar');
@@ -220,13 +235,12 @@
         inserciones.push({ 
           tipo: 'Gasto', estado: 'Pendiente', monto, categoria, 
           fecha: fechaActual.toISOString().split('T')[0], 
-          descripcion: descripcion + ' (Automático)' 
+          descripcion: descripcion + ' (Auto)' 
         });
       }
 
       const { error } = await db.from('transacciones').insert(inserciones);
-      
-      if (error) alert('Error al guardar: ' + error.message);
+      if (error) alert('Error: ' + error.message);
       else {
         alert(esRecurrente ? 'Guardado y programado para el mes siguiente' : 'Guardado con éxito');
         document.getElementById('finance-form').reset();
@@ -235,25 +249,15 @@
       btn.disabled = false; btn.innerText = 'Guardar Transacción';
     });
 
-    // CARGAR HISTORIAL (CON BORRAR Y EDITAR)
+    // HISTORIAL
     async function cargarHistorial() {
       const contenedor = document.getElementById('lista-historial');
       contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">Cargando...</p>';
-      
-      // Traemos las últimas 50 transacciones
       const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false }).limit(50);
       
-      if (error) {
-        contenedor.innerHTML = '<p class="text-center text-red-500 text-sm">Error cargando historial.</p>';
-        return;
-      }
-      
+      if (error) { contenedor.innerHTML = '<p class="text-center text-red-500 text-sm">Error cargando historial.</p>'; return; }
       listaTransacciones = data || [];
-
-      if (listaTransacciones.length === 0) {
-        contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">No hay movimientos.</p>';
-        return;
-      }
+      if (listaTransacciones.length === 0) { contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">No hay movimientos.</p>'; return; }
 
       contenedor.innerHTML = listaTransacciones.map(item => `
         <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex flex-col space-y-2">
@@ -274,46 +278,31 @@
       `).join('');
     }
 
-    // FUNCIONES DE EDICIÓN Y BORRADO
     async function borrarTransaccion(id) {
-      if (confirm('¿Estás seguro de que deseas borrar este registro?')) {
+      if (confirm('¿Borrar este registro?')) {
         const { error } = await db.from('transacciones').delete().eq('id', id);
-        if (error) alert('Error al borrar: ' + error.message);
-        else cargarHistorial(); // Recargar la lista
+        if (!error) cargarHistorial();
       }
     }
 
     function abrirModalEditar(id) {
       const item = listaTransacciones.find(t => t.id === id);
       if(!item) return;
-
       document.getElementById('edit-id').value = item.id;
       document.getElementById('edit-monto').value = item.monto;
       document.getElementById('edit-fecha').value = item.fecha;
       document.getElementById('edit-descripcion').value = item.descripcion || '';
-      
       document.getElementById('modal-editar').classList.remove('hidden');
     }
-
-    function cerrarModalEditar() {
-      document.getElementById('modal-editar').classList.add('hidden');
-    }
+    function cerrarModalEditar() { document.getElementById('modal-editar').classList.add('hidden'); }
 
     async function guardarEdicion() {
       const id = document.getElementById('edit-id').value;
       const monto = parseFloat(document.getElementById('edit-monto').value);
       const fecha = document.getElementById('edit-fecha').value;
       const descripcion = document.getElementById('edit-descripcion').value;
-
       const { error } = await db.from('transacciones').update({ monto, fecha, descripcion }).eq('id', id);
-      
-      if (error) {
-        alert('Error al actualizar: ' + error.message);
-      } else {
-        cerrarModalEditar();
-        cargarHistorial(); // Refrescar lista
-        alert('Movimiento actualizado');
-      }
+      if (!error) { cerrarModalEditar(); cargarHistorial(); alert('Actualizado'); }
     }
 
     // ANÁLISIS
@@ -323,51 +312,40 @@
       if(error) return;
 
       let totalIngresos = 0; let totalGastos = 0; let gastosPorCategoria = {};
-
       data.forEach(item => {
         if (item.tipo === 'Ingreso') totalIngresos += parseFloat(item.monto);
-        else {
-          let m = parseFloat(item.monto);
-          totalGastos += m;
-          gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + m;
-        }
+        else { let m = parseFloat(item.monto); totalGastos += m; gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + m; }
       });
 
       document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
       document.getElementById('total-gastos').innerText = `$${totalGastos.toFixed(2)}`;
-
-      const alerta = document.getElementById('alerta-sobregiro');
-      if (totalGastos > totalIngresos && totalIngresos > 0) alerta.classList.remove('hidden');
-      else alerta.classList.add('hidden');
+      document.getElementById('alerta-sobregiro').classList.toggle('hidden', !(totalGastos > totalIngresos && totalIngresos > 0));
 
       const labels = Object.keys(gastosPorCategoria);
       const valores = Object.values(gastosPorCategoria);
-      
       const ctx = document.getElementById('gastosChart').getContext('2d');
       if(chartInstance) chartInstance.destroy();
-      if(labels.length === 0) return;
-
-      chartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: labels,
-          datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] }]
-        },
-        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
-      });
+      if(labels.length > 0) {
+        chartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels, datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'] }] },
+          options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+        });
+      }
     }
 
-    // CALENDARIO
+    // CALENDARIO MEJORADO
     async function cargarCalendario() {
       const { data, error } = await db.from('transacciones').select('*');
       if (error) return;
       
       const eventos = (data || []).map(item => ({
         id: item.id,
-        title: `${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto} ${item.descripcion}`,
+        // Eliminada la descripción del título para que no se vea feo ni se partan las palabras
+        title: `${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto}`,
         start: item.fecha,
         color: item.tipo === 'Ingreso' ? '#22c55e' : (item.estado === 'Pendiente' ? '#f59e0b' : '#ef4444'),
-        extendedProps: { estado: item.estado }
+        extendedProps: { estado: item.estado, descripcion: item.descripcion || item.categoria }
       }));
 
       const calendarEl = document.getElementById('calendar');
@@ -379,10 +357,12 @@
             events: eventos,
             height: 'auto',
             locale: 'es',
+            buttonText: { today: 'Hoy' }, // Solucionado el "today"
             headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
             eventClick: async function(info) {
               if (info.event.extendedProps.estado === 'Pendiente') {
-                if (confirm(`¿Marcar "${info.event.title}" como pagado hoy?`)) {
+                // Ahora te muestra el nombre en el cartelito de confirmación, aunque no esté en el cuadrito
+                if (confirm(`¿Marcar "${info.event.extendedProps.descripcion}" como pagado hoy?`)) {
                   const { error } = await db.from('transacciones').update({estado: 'Pagado'}).eq('id', info.event.id);
                   if(!error) { alert('Factura pagada.'); cargarCalendario(); }
                 }
@@ -398,15 +378,11 @@
       }, 50);
     }
 
-    // EXPORTAR CSV
     async function exportarCSV() {
-      const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
-      if (error || !data || data.length === 0) return alert('No hay datos.');
-      const headers = ['Fecha', 'Tipo', 'Estado', 'Categoría', 'Descripción', 'Monto'];
-      const csvRows = [headers.join(',')];
-      data.forEach(row => {
-        csvRows.push([row.fecha, row.tipo, row.estado, `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto].join(','));
-      });
+      const { data } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
+      if (!data || data.length === 0) return alert('No hay datos.');
+      const csvRows = [['Fecha', 'Tipo', 'Estado', 'Categoría', 'Descripción', 'Monto'].join(',')];
+      data.forEach(row => csvRows.push([row.fecha, row.tipo, row.estado, `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto].join(',')));
       const a = document.createElement('a');
       a.href = window.URL.createObjectURL(new Blob([csvRows.join('\n')], { type: 'text/csv' }));
       a.download = `Finanzas_${new Date().toISOString().split('T')[0]}.csv`;
