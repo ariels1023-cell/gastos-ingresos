@@ -312,14 +312,16 @@
       if (!error) { cerrarModalEditar(); cargarHistorial(); alert('Actualizado'); }
     }
 
-    // ANÁLISIS INTELIGENTE (Corregido)
+    // ANÁLISIS 100% SEGURO
     async function cargarAnalisis() {
-      const mes = document.getElementById('mes-analisis').value; // Ej: "2026-08"
+      // 1. Tomamos el valor exacto del selector (Ej: "2026-08")
+      const mesSelector = document.getElementById('mes-analisis').value; 
       
-      // Descargamos los datos sin el filtro de texto de Supabase para evitar el error de formato
+      // 2. Traemos TODOS los datos sin filtros para evitar problemas con Supabase
       const { data, error } = await db.from('transacciones').select('*');
+      
       if(error) {
-        console.error('Error:', error.message);
+        alert("Error leyendo base de datos: " + error.message);
         return;
       }
 
@@ -328,30 +330,43 @@
       let totalPendiente = 0;
       let gastosPorCategoria = {};
 
-      (data || []).forEach(item => {
-        // Filtramos aquí para que solo sume los datos del mes seleccionado en la pantalla
-        if (item.fecha && item.fecha.startsWith(mes)) {
+      // 3. Revisamos cada transacción una por una
+      const transacciones = data || [];
+      for (let i = 0; i < transacciones.length; i++) {
+        let item = transacciones[i];
+        
+        // Convertimos la fecha de la base de datos a un formato limpio "YYYY-MM"
+        // Asegurándonos de que no se rompa si la fecha viene nula
+        if (!item.fecha) continue;
+        const fechaLimpia = item.fecha.substring(0, 7); 
+        
+        // Si el mes de la transacción es igual al mes seleccionado, ¡lo sumamos!
+        if (fechaLimpia === mesSelector) {
           const monto = parseFloat(item.monto);
           
           if (item.tipo === 'Ingreso') {
             totalIngresos += monto;
-          } else if (item.tipo === 'Gasto') {
+          } else {
             if (item.estado === 'Pagado') {
               totalGastosPagados += monto;
-              gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + monto;
+              // Sumar a la categoría para el gráfico
+              if (!gastosPorCategoria[item.categoria]) {
+                gastosPorCategoria[item.categoria] = 0;
+              }
+              gastosPorCategoria[item.categoria] += monto;
             } else if (item.estado === 'Pendiente') {
               totalPendiente += monto;
             }
           }
         }
-      });
+      }
 
-      // Actualizar la interfaz con los nuevos totales
+      // 4. Actualizamos los textos en la pantalla
       document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
       document.getElementById('total-gastos').innerText = `$${totalGastosPagados.toFixed(2)}`;
       document.getElementById('total-pendiente').innerText = `$${totalPendiente.toFixed(2)}`;
 
-      // Alerta inteligente de sobregiro
+      // 5. Alerta de sobregiro
       const alerta = document.getElementById('alerta-sobregiro');
       if ((totalGastosPagados + totalPendiente) > totalIngresos && totalIngresos > 0) {
         alerta.classList.remove('hidden');
@@ -359,12 +374,18 @@
         alerta.classList.add('hidden');
       }
 
-      // Dibujar la dona de gastos pagados
+      // 6. Dibujar la Gráfica
       const labels = Object.keys(gastosPorCategoria);
       const valores = Object.values(gastosPorCategoria);
-      const ctx = document.getElementById('gastosChart').getContext('2d');
+      const canvas = document.getElementById('gastosChart');
       
-      if(chartInstance) chartInstance.destroy();
+      // Prevenir error si el canvas no existe en ese momento
+      if (!canvas) return; 
+      const ctx = canvas.getContext('2d');
+      
+      if(chartInstance) {
+        chartInstance.destroy();
+      }
       
       if(labels.length > 0) {
         chartInstance = new Chart(ctx, {
@@ -376,7 +397,11 @@
               backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] 
             }] 
           },
-          options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
+          options: { 
+            plugins: { 
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } 
+            } 
+          }
         });
       }
     }
