@@ -44,9 +44,10 @@
         <label class="block text-xs font-semibold text-slate-500 mb-1">Categoría</label>
         <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
           <option value="Sueldo / Ingresos">💰 Sueldo / Ingresos</option>
+          <option value="Renta / Vivienda">🏠 Renta / Vivienda</option>
           <option value="Comida y Bebidas">🍔 Comida y Bebidas</option>
           <option value="Automóvil">🚗 Automóvil (Cuota, Seguro, Gasolina)</option>
-          <option value="Hogar y Ferretería">🏠 Hogar, Reparaciones y Servicios</option>
+          <option value="Hogar y Ferretería">🛠️ Hogar, Reparaciones y Servicios</option>
           <option value="Suscripciones y Software">💻 Suscripciones (IA, Software, Hosting)</option>
           <option value="Mascotas">🐶 Mascotas</option>
           <option value="Entretenimiento">🎢 Entretenimiento y Parques</option>
@@ -81,7 +82,7 @@
     <div id="lista-historial" class="space-y-3"></div>
   </div>
 
-  <!-- PESTAÑA 3: ANÁLISIS (CON BALANCE) -->
+  <!-- PESTAÑA 3: ANÁLISIS (CON BALANCE E INTOCABLE) -->
   <div id="view-analisis" class="view-section hidden space-y-4">
     <div class="bg-white p-3 rounded-xl shadow-sm flex justify-between items-center">
       <label class="text-sm font-bold">Mes:</label>
@@ -113,13 +114,31 @@
         <p id="balance-actual" class="text-lg font-bold text-blue-700">$0.00</p>
       </div>
       <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center flex flex-col justify-center shadow-sm">
-        <p class="text-[10px] text-slate-500 uppercase font-bold">Libre a Fin de Mes</p>
+        <p class="text-[10px] text-slate-500 uppercase font-bold">Fin de Mes (Sin Renta)</p>
         <p id="balance-proyectado" class="text-lg font-bold text-slate-700">$0.00</p>
       </div>
     </div>
 
+    <!-- Apartado para Renta -->
+    <div class="bg-purple-50 p-3 rounded-2xl border border-purple-200 shadow-sm flex items-center justify-between">
+      <div>
+        <p class="text-[10px] text-purple-600 uppercase font-bold">Reservar (Ej. Renta)</p>
+        <p class="text-[9px] text-slate-500">Para el próximo mes</p>
+      </div>
+      <div class="flex items-center">
+        <span class="text-purple-600 font-bold mr-1">$</span>
+        <input type="number" id="input-apartado" class="w-20 p-2 bg-white border border-purple-200 rounded-lg text-right font-bold text-purple-700 focus:outline-none" placeholder="0" oninput="guardarApartado()">
+      </div>
+    </div>
+
+    <!-- Saldo Real Intocable -->
+    <div class="bg-slate-800 p-4 rounded-2xl text-center shadow-md">
+      <p class="text-xs text-slate-300 uppercase font-bold mb-1">Lo que realmente puedes gastar</p>
+      <p id="balance-real" class="text-3xl font-bold text-green-400">$0.00</p>
+    </div>
+
     <div id="alerta-sobregiro" class="hidden bg-red-100 text-red-800 p-4 rounded-xl text-sm font-bold text-center">
-      ⚠️ Tus compromisos superan tus ingresos este mes.
+      ⚠️ ¡Cuidado! Estás tocando el dinero de la renta.
     </div>
     
     <div class="bg-white p-4 rounded-2xl shadow-sm">
@@ -161,6 +180,9 @@
 
     document.getElementById('fecha').valueAsDate = new Date();
     document.getElementById('mes-analisis').value = new Date().toISOString().slice(0, 7);
+    
+    // Cargar el apartado guardado en el teléfono
+    document.getElementById('input-apartado').value = localStorage.getItem('apartadoRenta') || '0';
     
     let BASE_DE_DATOS_LOCAL = [];
     let chartInstance = null;
@@ -208,8 +230,14 @@
       `).join('');
     }
 
+    function guardarApartado() {
+      localStorage.setItem('apartadoRenta', document.getElementById('input-apartado').value);
+      renderizarAnalisis();
+    }
+
     function renderizarAnalisis() {
       const mes = document.getElementById('mes-analisis').value;
+      const apartado = parseFloat(document.getElementById('input-apartado').value) || 0;
       
       let in_ = 0; let gas = 0; let pen = 0; let cats = {};
       
@@ -222,9 +250,10 @@
         }
       });
 
-      // Cálculo de saldos
+      // Cálculos avanzados
       const dispHoy = in_ - gas;
       const libreMes = in_ - gas - pen;
+      const balanceReal = libreMes - apartado; // Restamos la renta del mes siguiente
 
       // Actualizar DOM
       document.getElementById('total-ingresos').innerText = `$${in_.toFixed(2)}`;
@@ -232,27 +261,35 @@
       document.getElementById('total-pendiente').innerText = `$${pen.toFixed(2)}`;
       
       document.getElementById('balance-actual').innerText = `$${dispHoy.toFixed(2)}`;
+      document.getElementById('balance-proyectado').innerText = `$${libreMes.toFixed(2)}`;
       
-      const proyEl = document.getElementById('balance-proyectado');
-      proyEl.innerText = `$${libreMes.toFixed(2)}`;
+      const brEl = document.getElementById('balance-real');
+      brEl.innerText = `$${balanceReal.toFixed(2)}`;
       
-      // Colorear el "Libre a fin de mes" dependiendo de si es positivo o negativo
-      if (libreMes < 0) {
-        proyEl.classList.remove('text-slate-700', 'text-green-600');
-        proyEl.classList.add('text-red-600');
+      // Color dinámico para el balance real
+      if (balanceReal < 0) {
+        brEl.classList.remove('text-green-400');
+        brEl.classList.add('text-red-400');
       } else {
-        proyEl.classList.remove('text-slate-700', 'text-red-600');
-        proyEl.classList.add('text-green-600');
+        brEl.classList.remove('text-red-400');
+        brEl.classList.add('text-green-400');
       }
 
-      document.getElementById('alerta-sobregiro').classList.toggle('hidden', !(libreMes < 0 && in_ > 0));
+      document.getElementById('alerta-sobregiro').classList.toggle('hidden', !(balanceReal < 0 && in_ > 0));
 
       const ctx = document.getElementById('gastosChart').getContext('2d');
       if(chartInstance) chartInstance.destroy();
       if(Object.keys(cats).length > 0) {
         chartInstance = new Chart(ctx, {
           type: 'doughnut',
-          data: { labels: Object.keys(cats), datasets: [{ data: Object.values(cats), backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] }] },
+          data: { 
+            labels: Object.keys(cats), 
+            datasets: [{ 
+              data: Object.values(cats), 
+              // ¡Agregados 10 colores distintos para que no falte ninguno!
+              backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b', '#14b8a6', '#f43f5e', '#84cc16'] 
+            }] 
+          },
           options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
         });
       }
