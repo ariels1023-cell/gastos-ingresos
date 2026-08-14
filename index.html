@@ -119,26 +119,35 @@
       </div>
     </div>
 
-    <!-- Apartado para Renta -->
-    <div class="bg-purple-50 p-3 rounded-2xl border border-purple-200 shadow-sm flex items-center justify-between">
-      <div>
-        <p class="text-[10px] text-purple-600 uppercase font-bold">Reservar (Ej. Renta)</p>
-        <p class="text-[9px] text-slate-500">Para el próximo mes</p>
+    <!-- Novedad: Control de Efectivo y Renta -->
+    <div class="bg-purple-50 p-4 rounded-2xl border border-purple-200 shadow-sm space-y-3">
+      <div class="text-center pb-2 border-b border-purple-100">
+        <p class="text-[11px] text-purple-700 uppercase font-bold">🏠 Meta de Efectivo para Renta</p>
       </div>
-      <div class="flex items-center">
-        <span class="text-purple-600 font-bold mr-1">$</span>
-        <input type="number" id="input-apartado" class="w-20 p-2 bg-white border border-purple-200 rounded-lg text-right font-bold text-purple-700 focus:outline-none" placeholder="0" oninput="guardarApartado()">
+      
+      <div class="flex justify-between items-center">
+        <p class="text-xs font-bold text-slate-700">Costo Renta:</p>
+        <div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="input-renta" class="w-20 p-1.5 bg-white border border-purple-200 rounded-lg text-right font-bold focus:outline-none" placeholder="0" oninput="guardarEfectivo()"></div>
+      </div>
+      
+      <div class="flex justify-between items-center">
+        <p class="text-xs font-bold text-slate-700">Efectivo Físico Guardado:</p>
+        <div class="flex items-center"><span class="text-green-500 font-bold mr-1">$</span><input type="number" id="input-efectivo" class="w-20 p-1.5 bg-white border border-green-300 rounded-lg text-right font-bold text-green-600 focus:outline-none" placeholder="0" oninput="guardarEfectivo()"></div>
+      </div>
+      
+      <div id="mensaje-efectivo" class="bg-white p-2 rounded-lg text-center shadow-inner mt-2">
+        <!-- JS Inyecta el mensaje aquí -->
       </div>
     </div>
 
     <!-- Saldo Real Intocable -->
     <div class="bg-slate-800 p-4 rounded-2xl text-center shadow-md">
-      <p class="text-xs text-slate-300 uppercase font-bold mb-1">Lo que realmente puedes gastar</p>
+      <p class="text-xs text-slate-300 uppercase font-bold mb-1">Dinero Digital Libre (Real)</p>
       <p id="balance-real" class="text-3xl font-bold text-green-400">$0.00</p>
     </div>
 
     <div id="alerta-sobregiro" class="hidden bg-red-100 text-red-800 p-4 rounded-xl text-sm font-bold text-center">
-      ⚠️ ¡Cuidado! Estás tocando el dinero de la renta.
+      ⚠️ ¡Cuidado! Ya te estás comiendo el dinero de la renta o facturas.
     </div>
     
     <div class="bg-white p-4 rounded-2xl shadow-sm">
@@ -175,14 +184,15 @@
 
   <script>
     const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // <-- ¡Tu llave aquí!
+    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // <-- ¡Tu llave de Supabase!
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     document.getElementById('fecha').valueAsDate = new Date();
     document.getElementById('mes-analisis').value = new Date().toISOString().slice(0, 7);
     
-    // Cargar el apartado guardado en el teléfono
-    document.getElementById('input-apartado').value = localStorage.getItem('apartadoRenta') || '0';
+    // Cargar datos locales de renta
+    document.getElementById('input-renta').value = localStorage.getItem('metaRenta') || '0';
+    document.getElementById('input-efectivo').value = localStorage.getItem('efectivoMano') || '0';
     
     let BASE_DE_DATOS_LOCAL = [];
     let chartInstance = null;
@@ -230,14 +240,16 @@
       `).join('');
     }
 
-    function guardarApartado() {
-      localStorage.setItem('apartadoRenta', document.getElementById('input-apartado').value);
+    function guardarEfectivo() {
+      localStorage.setItem('metaRenta', document.getElementById('input-renta').value);
+      localStorage.setItem('efectivoMano', document.getElementById('input-efectivo').value);
       renderizarAnalisis();
     }
 
     function renderizarAnalisis() {
       const mes = document.getElementById('mes-analisis').value;
-      const apartado = parseFloat(document.getElementById('input-apartado').value) || 0;
+      const metaRenta = parseFloat(document.getElementById('input-renta').value) || 0;
+      const efectivoMano = parseFloat(document.getElementById('input-efectivo').value) || 0;
       
       let in_ = 0; let gas = 0; let pen = 0; let cats = {};
       
@@ -250,16 +262,30 @@
         }
       });
 
-      // Cálculos avanzados
+      // Matemáticas de Renta y Efectivo
+      let faltaParaRenta = Math.max(0, metaRenta - efectivoMano);
+      
+      // Mensaje dinámico de efectivo
+      const msgEl = document.getElementById('mensaje-efectivo');
+      if (metaRenta === 0) {
+        msgEl.innerHTML = '<p class="text-[10px] text-slate-400">Coloca cuánto pagas de renta</p>';
+      } else if (faltaParaRenta > 0) {
+        msgEl.innerHTML = `<p class="text-xs text-orange-600 font-bold">Tienes $${efectivoMano.toFixed(2)}. Faltan $${faltaParaRenta.toFixed(2)} para la renta.</p>`;
+      } else {
+        msgEl.innerHTML = `<p class="text-xs text-green-600 font-bold">¡Efectivo completo para la renta! 🎉</p>`;
+      }
+
+      // Cálculos avanzados de cuenta digital
       const dispHoy = in_ - gas;
       const libreMes = in_ - gas - pen;
-      const balanceReal = libreMes - apartado; // Restamos la renta del mes siguiente
+      
+      // Si tienes $600 físicos y la renta es $1000, la app sabe que a tu banco solo le va a arrancar los $400 restantes.
+      const balanceReal = libreMes - faltaParaRenta; 
 
       // Actualizar DOM
       document.getElementById('total-ingresos').innerText = `$${in_.toFixed(2)}`;
       document.getElementById('total-gastos').innerText = `$${gas.toFixed(2)}`;
       document.getElementById('total-pendiente').innerText = `$${pen.toFixed(2)}`;
-      
       document.getElementById('balance-actual').innerText = `$${dispHoy.toFixed(2)}`;
       document.getElementById('balance-proyectado').innerText = `$${libreMes.toFixed(2)}`;
       
@@ -286,7 +312,6 @@
             labels: Object.keys(cats), 
             datasets: [{ 
               data: Object.values(cats), 
-              // ¡Agregados 10 colores distintos para que no falte ninguno!
               backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b', '#14b8a6', '#f43f5e', '#84cc16'] 
             }] 
           },
