@@ -9,66 +9,40 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
   <style>
-    /* Diseño limpio y adaptado a móviles para el calendario */
-    .fc-toolbar-title {
-      font-size: 1.15rem !important; /* Título más pequeño para que entre en una línea */
-      text-transform: capitalize;
-    }
-    .fc-header-toolbar {
-      margin-bottom: 12px !important;
-      gap: 4px;
-    }
-    .fc-button {
-      padding: 4px 10px !important; /* Botones más estilizados */
-      font-size: 12px !important;
-      text-transform: capitalize;
-    }
-    .fc-event-title {
-      font-size: 10px !important; 
-      font-weight: bold;
-      text-align: center; /* Centramos el número */
-      white-space: nowrap !important; /* Evitamos que el número se parta en dos líneas */
-    }
-    .fc-event {
-      margin: 1px !important;
-      border: none !important;
-      border-radius: 4px !important;
-      padding: 2px 0 !important;
-    }
-    .fc-daygrid-day-frame {
-      min-height: 55px !important; 
-    }
+    .fc-toolbar-title { font-size: 1.15rem !important; text-transform: capitalize; }
+    .fc-header-toolbar { margin-bottom: 12px !important; gap: 4px; }
+    .fc-button { padding: 4px 10px !important; font-size: 12px !important; text-transform: capitalize; }
+    .fc-event-title { font-size: 10px !important; font-weight: bold; text-align: center; white-space: nowrap !important; }
+    .fc-event { margin: 1px !important; border: none !important; border-radius: 4px !important; padding: 2px 0 !important; }
+    .fc-daygrid-day-frame { min-height: 55px !important; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto mb-24 relative">
 
   <header class="mb-4 flex justify-between items-center">
     <h1 class="text-2xl font-bold text-slate-900">Mis Finanzas</h1>
-    <button onclick="exportarCSV()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700">⬇️ CSV</button>
+    <button onclick="exportarCSV()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg">⬇️ CSV</button>
   </header>
 
   <!-- PESTAÑA 1: REGISTRO -->
   <div id="view-registro" class="view-section">
     <form id="finance-form" class="bg-white p-5 rounded-2xl shadow-sm mb-6 space-y-4">
       <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tipo</label>
-        <select id="tipo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Tipo</label>
+        <select id="tipo" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
           <option value="Gasto">Gasto Realizado (Pagado)</option>
           <option value="Ingreso">Ingreso</option>
           <option value="Factura">Factura Programada (Pendiente)</option>
         </select>
       </div>
-
       <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
-        <input type="number" step="0.01" id="monto" placeholder="0.00" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Monto ($)</label>
+        <input type="number" step="0.01" id="monto" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
       </div>
-
       <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Categoría</label>
-        <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Categoría</label>
+        <select id="categoria" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
           <option value="Sueldo / Ingresos">💰 Sueldo / Ingresos</option>
           <option value="Comida y Bebidas">🍔 Comida y Bebidas</option>
           <option value="Automóvil">🚗 Automóvil (Cuota, Seguro, Gasolina)</option>
@@ -79,387 +53,239 @@
           <option value="Otros">📦 Otros</option>
         </select>
       </div>
-
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Fecha</label>
-          <input type="date" id="fecha" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Fecha</label>
+          <input type="date" id="fecha" required class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
         </div>
         <div class="flex items-end pb-3">
-          <label class="flex items-center space-x-2 text-sm font-medium text-slate-700 cursor-pointer">
-            <input type="checkbox" id="recurrente" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500">
-            <span>¿Es mensual?</span>
+          <label class="flex items-center space-x-2 text-sm text-slate-700">
+            <input type="checkbox" id="recurrente" class="w-4 h-4"><span>¿Es mensual?</span>
           </label>
         </div>
       </div>
-
       <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
-        <input type="text" id="descripcion" placeholder="Ej: Condominio, Gasolina..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+        <label class="block text-xs font-semibold text-slate-500 mb-1">Descripción</label>
+        <input type="text" id="descripcion" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl">
       </div>
-
-      <button type="submit" id="btn-guardar" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md">Guardar Transacción</button>
+      <button type="submit" id="btn-guardar" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-xl">Guardar</button>
     </form>
   </div>
 
   <!-- PESTAÑA 2: HISTORIAL -->
   <div id="view-historial" class="view-section hidden space-y-3">
-    <div class="bg-white p-3 rounded-xl shadow-sm flex justify-between items-center mb-2">
-      <h2 class="text-sm font-bold text-slate-800">Últimos Movimientos</h2>
-      <button onclick="cargarHistorial()" class="text-xs bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-slate-200">🔄 Recargar</button>
+    <div class="bg-white p-3 rounded-xl flex justify-between items-center">
+      <h2 class="text-sm font-bold">Últimos Movimientos</h2>
+      <button onclick="sincronizarDatosNube()" class="text-xs bg-slate-100 px-2 py-1 rounded">🔄 Recargar</button>
     </div>
-    <div id="lista-historial" class="space-y-3">
-      <p class="text-center text-slate-400 text-sm py-4">Cargando...</p>
-    </div>
+    <div id="lista-historial" class="space-y-3"></div>
   </div>
 
-  <!-- PESTAÑA 3: ANÁLISIS INTELIGENTE -->
+  <!-- PESTAÑA 3: ANÁLISIS -->
   <div id="view-analisis" class="view-section hidden space-y-4">
-    <div class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-between">
-      <label class="text-sm font-bold text-slate-700">Mes a analizar:</label>
-      <input type="month" id="mes-analisis" class="p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" onchange="cargarAnalisis()">
+    <div class="bg-white p-3 rounded-xl flex justify-between items-center">
+      <label class="text-sm font-bold">Mes:</label>
+      <input type="month" id="mes-analisis" class="p-2 border rounded-lg text-sm" onchange="renderizarAnalisis()">
     </div>
-
-    <!-- Cajas de Resumen Inteligente -->
     <div class="grid grid-cols-2 gap-3">
-      <div class="bg-white p-3 rounded-2xl shadow-sm text-center border-t-4 border-green-500 flex flex-col justify-center">
+      <div class="bg-white p-3 rounded-2xl border-t-4 border-green-500 text-center flex flex-col justify-center">
         <p class="text-[10px] text-slate-500 uppercase font-bold">Ingresos</p>
         <p id="total-ingresos" class="text-lg font-bold text-slate-800">$0.00</p>
       </div>
       <div class="space-y-3">
-        <div class="bg-white p-2 rounded-2xl shadow-sm text-center border-l-4 border-red-500">
+        <div class="bg-white p-2 rounded-2xl border-l-4 border-red-500 text-center">
           <p class="text-[10px] text-slate-500 uppercase font-bold">Ya Pagado</p>
           <p id="total-gastos" class="text-sm font-bold text-slate-800">$0.00</p>
         </div>
-        <div class="bg-white p-2 rounded-2xl shadow-sm text-center border-l-4 border-orange-400">
+        <div class="bg-white p-2 rounded-2xl border-l-4 border-orange-400 text-center">
           <p class="text-[10px] text-slate-500 uppercase font-bold">Por Pagar</p>
           <p id="total-pendiente" class="text-sm font-bold text-slate-800">$0.00</p>
         </div>
       </div>
     </div>
-    
     <div id="alerta-sobregiro" class="hidden bg-red-100 text-red-800 p-4 rounded-xl text-sm font-bold text-center">
-      ⚠️ Cuidado: Tus compromisos (pagados + pendientes) superan tus ingresos este mes.
+      ⚠️ Tus compromisos superan tus ingresos este mes.
     </div>
-
-    <div class="bg-white p-4 rounded-2xl shadow-sm">
-      <p class="text-sm font-bold text-slate-800 mb-3 text-center">En qué has gastado (Pagado)</p>
+    <div class="bg-white p-4 rounded-2xl">
+      <p class="text-sm font-bold text-center mb-3">En qué has gastado (Pagado)</p>
       <canvas id="gastosChart"></canvas>
     </div>
   </div>
 
   <!-- PESTAÑA 4: CALENDARIO -->
-  <div id="view-calendario" class="view-section hidden bg-white p-4 rounded-2xl shadow-sm">
-    <p class="text-xs text-slate-500 mb-2 text-center">Toca los montos <span class="text-orange-500 font-bold">naranjas</span> para pagarlos.</p>
+  <div id="view-calendario" class="view-section hidden bg-white p-4 rounded-2xl">
+    <p class="text-xs text-center mb-2">Toca los montos <span class="text-orange-500 font-bold">naranjas</span> para pagarlos.</p>
     <div id="calendar"></div>
   </div>
 
-  <!-- MODAL DE EDICIÓN -->
+  <!-- MODAL EDITAR -->
   <div id="modal-editar" class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
-      <div class="flex justify-between items-center mb-2">
-        <h3 class="font-bold text-lg text-slate-800">Editar Movimiento</h3>
-        <button onclick="cerrarModalEditar()" class="text-slate-400 hover:text-red-500 text-xl font-bold">×</button>
-      </div>
-      <input type="hidden" id="edit-id">
-      
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
-        <input type="number" step="0.01" id="edit-monto" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Fecha</label>
-        <input type="date" id="edit-fecha" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
-        <input type="text" id="edit-descripcion" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
-      </div>
-      
-      <button onclick="guardarEdicion()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl shadow-md">Guardar Cambios</button>
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center"><h3 class="font-bold">Editar</h3><button onclick="cerrarModal()" class="text-red-500 text-xl font-bold">×</button></div>
+      <input type="hidden" id="e-id">
+      <input type="number" step="0.01" id="e-monto" class="w-full p-2 border rounded-lg mb-2">
+      <input type="date" id="e-fecha" class="w-full p-2 border rounded-lg mb-2">
+      <input type="text" id="e-desc" class="w-full p-2 border rounded-lg">
+      <button onclick="guardarEdicion()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-xl">Guardar</button>
     </div>
   </div>
 
-  <!-- NAVEGACIÓN INFERIOR -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-between p-3 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
-    <button onclick="cambiarVista('registro')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">➕</span><span class="text-[9px] font-bold uppercase mt-1">Nuevo</span>
-    </button>
-    <button onclick="cambiarVista('historial')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">📋</span><span class="text-[9px] font-bold uppercase mt-1">Historial</span>
-    </button>
-    <button onclick="cambiarVista('analisis')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">📊</span><span class="text-[9px] font-bold uppercase mt-1">Análisis</span>
-    </button>
-    <button onclick="cambiarVista('calendario')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">📅</span><span class="text-[9px] font-bold uppercase mt-1">Calendario</span>
-    </button>
+  <!-- NAVEGACIÓN -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-between p-3 pb-6 shadow-lg z-50">
+    <button onclick="cambiarVista('registro')" class="flex-1 flex flex-col items-center hover:text-blue-600"><span class="text-2xl">➕</span><span class="text-[9px] font-bold mt-1">NUEVO</span></button>
+    <button onclick="cambiarVista('historial')" class="flex-1 flex flex-col items-center hover:text-blue-600"><span class="text-2xl">📋</span><span class="text-[9px] font-bold mt-1">HISTORIAL</span></button>
+    <button onclick="cambiarVista('analisis')" class="flex-1 flex flex-col items-center hover:text-blue-600"><span class="text-2xl">📊</span><span class="text-[9px] font-bold mt-1">ANÁLISIS</span></button>
+    <button onclick="cambiarVista('calendario')" class="flex-1 flex flex-col items-center hover:text-blue-600"><span class="text-2xl">📅</span><span class="text-[9px] font-bold mt-1">CALENDARIO</span></button>
   </nav>
 
-  <!-- LÓGICA PRINCIPAL -->
   <script>
     const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // ¡Tu llave aquí!
+    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // ¡TU LLAVE AQUÍ!
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     document.getElementById('fecha').valueAsDate = new Date();
     document.getElementById('mes-analisis').value = new Date().toISOString().slice(0, 7);
     
+    // MEMORIA CENTRAL (Aquí viven los datos para que todo sea instantáneo)
+    let BASE_DE_DATOS_LOCAL = [];
     let chartInstance = null;
     let calendarInstance = null;
-    let listaTransacciones = [];
+
+    // 1. DESCARGAR DATOS AL INICIO (Una sola vez)
+    async function sincronizarDatosNube() {
+      const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
+      if (!error && data) {
+        BASE_DE_DATOS_LOCAL = data;
+        // Si estamos en una pestaña, la refrescamos con los datos nuevos
+        renderizarHistorial();
+        renderizarAnalisis();
+        renderizarCalendario();
+      }
+    }
+    
+    // Ejecutar inmediatamente al abrir la app
+    sincronizarDatosNube();
 
     function cambiarVista(vista) {
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('view-' + vista).classList.remove('hidden');
       window.scrollTo(0, 0);
       
-      if (vista === 'analisis') cargarAnalisis();
-      if (vista === 'calendario') cargarCalendario();
-      if (vista === 'historial') cargarHistorial();
+      if (vista === 'analisis') renderizarAnalisis();
+      if (vista === 'calendario') setTimeout(() => renderizarCalendario(), 100);
+      if (vista === 'historial') renderizarHistorial();
     }
 
-    // FORMULARIO
-    document.getElementById('finance-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btn-guardar');
-      btn.disabled = true; btn.innerText = 'Guardando...';
+    // --- FUNCIONES DE DIBUJADO (Usan la memoria local) ---
 
-      const tipoRaw = document.getElementById('tipo').value;
-      const tipo = tipoRaw === 'Factura' ? 'Gasto' : tipoRaw;
-      const estado = tipoRaw === 'Factura' ? 'Pendiente' : 'Pagado';
-      const monto = parseFloat(document.getElementById('monto').value);
-      const categoria = document.getElementById('categoria').value;
-      const fecha = document.getElementById('fecha').value;
-      const descripcion = document.getElementById('descripcion').value;
-      const esRecurrente = document.getElementById('recurrente').checked;
-
-      let inserciones = [{ tipo, estado, monto, categoria, fecha, descripcion }];
-
-      if (esRecurrente) {
-        let fechaActual = new Date(fecha);
-        fechaActual.setMonth(fechaActual.getMonth() + 1);
-        inserciones.push({ 
-          tipo: 'Gasto', estado: 'Pendiente', monto, categoria, 
-          fecha: fechaActual.toISOString().split('T')[0], 
-          descripcion: descripcion + ' (Auto)' 
-        });
-      }
-
-      const { error } = await db.from('transacciones').insert(inserciones);
-      if (error) alert('Error: ' + error.message);
-      else {
-        alert(esRecurrente ? 'Guardado y programado para el mes siguiente' : 'Guardado con éxito');
-        document.getElementById('finance-form').reset();
-        document.getElementById('fecha').valueAsDate = new Date();
-      }
-      btn.disabled = false; btn.innerText = 'Guardar Transacción';
-    });
-
-    // HISTORIAL
-    async function cargarHistorial() {
-      const contenedor = document.getElementById('lista-historial');
-      contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">Cargando...</p>';
-      const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false }).limit(50);
+    function renderizarHistorial() {
+      const cont = document.getElementById('lista-historial');
+      if (BASE_DE_DATOS_LOCAL.length === 0) return cont.innerHTML = '<p class="text-center py-4">No hay datos.</p>';
       
-      if (error) { contenedor.innerHTML = '<p class="text-center text-red-500 text-sm">Error cargando historial.</p>'; return; }
-      listaTransacciones = data || [];
-      if (listaTransacciones.length === 0) { contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">No hay movimientos.</p>'; return; }
-
-      contenedor.innerHTML = listaTransacciones.map(item => `
-        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex flex-col space-y-2">
-          <div class="flex justify-between items-start">
-            <div>
-              <p class="font-bold text-sm text-slate-800">${item.descripcion || item.categoria}</p>
-              <p class="text-[11px] text-slate-400">${item.categoria} • ${item.fecha} ${item.estado === 'Pendiente' ? '⏳' : ''}</p>
-            </div>
+      // Mostrar solo los 50 más recientes
+      cont.innerHTML = BASE_DE_DATOS_LOCAL.slice(0, 50).map(item => `
+        <div class="bg-white p-3 rounded-xl border flex flex-col space-y-2">
+          <div class="flex justify-between">
+            <div><p class="font-bold text-sm">${item.descripcion || item.categoria}</p><p class="text-[11px] text-slate-400">${item.fecha}</p></div>
             <span class="font-bold text-sm ${item.tipo === 'Ingreso' ? 'text-green-600' : (item.estado === 'Pendiente' ? 'text-orange-500' : 'text-red-500')}">
-              ${item.tipo === 'Ingreso' ? '+' : '-'}$${parseFloat(item.monto).toFixed(2)}
+              ${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto}
             </span>
           </div>
-          <div class="flex justify-end space-x-2 border-t border-slate-50 pt-2">
-            <button onclick="abrirModalEditar('${item.id}')" class="text-[11px] bg-blue-50 text-blue-600 px-2 py-1 rounded font-bold hover:bg-blue-100">✏️ Editar</button>
-            <button onclick="borrarTransaccion('${item.id}')" class="text-[11px] bg-red-50 text-red-600 px-2 py-1 rounded font-bold hover:bg-red-100">🗑️ Borrar</button>
+          <div class="flex justify-end space-x-2 border-t pt-2">
+            <button onclick="abrirModal('${item.id}')" class="text-[11px] text-blue-600 px-2 py-1 bg-blue-50 rounded">✏️ Editar</button>
+            <button onclick="borrarRegistro('${item.id}')" class="text-[11px] text-red-600 px-2 py-1 bg-red-50 rounded">🗑️ Borrar</button>
           </div>
         </div>
       `).join('');
     }
 
-    async function borrarTransaccion(id) {
-      if (confirm('¿Borrar este registro?')) {
-        const { error } = await db.from('transacciones').delete().eq('id', id);
-        if (!error) cargarHistorial();
-      }
-    }
-
-    function abrirModalEditar(id) {
-      const item = listaTransacciones.find(t => t.id === id);
-      if(!item) return;
-      document.getElementById('edit-id').value = item.id;
-      document.getElementById('edit-monto').value = item.monto;
-      document.getElementById('edit-fecha').value = item.fecha;
-      document.getElementById('edit-descripcion').value = item.descripcion || '';
-      document.getElementById('modal-editar').classList.remove('hidden');
-    }
-    function cerrarModalEditar() { document.getElementById('modal-editar').classList.add('hidden'); }
-
-    async function guardarEdicion() {
-      const id = document.getElementById('edit-id').value;
-      const monto = parseFloat(document.getElementById('edit-monto').value);
-      const fecha = document.getElementById('edit-fecha').value;
-      const descripcion = document.getElementById('edit-descripcion').value;
-      const { error } = await db.from('transacciones').update({ monto, fecha, descripcion }).eq('id', id);
-      if (!error) { cerrarModalEditar(); cargarHistorial(); alert('Actualizado'); }
-    }
-
-    // ANÁLISIS 100% SEGURO
-    async function cargarAnalisis() {
-      // 1. Tomamos el valor exacto del selector (Ej: "2026-08")
-      const mesSelector = document.getElementById('mes-analisis').value; 
+    function renderizarAnalisis() {
+      const mes = document.getElementById('mes-analisis').value; // Ej: "2026-08"
       
-      // 2. Traemos TODOS los datos sin filtros para evitar problemas con Supabase
-      const { data, error } = await db.from('transacciones').select('*');
+      let in_ = 0; let gas = 0; let pen = 0; let cats = {};
       
-      if(error) {
-        alert("Error leyendo base de datos: " + error.message);
-        return;
-      }
-
-      let totalIngresos = 0; 
-      let totalGastosPagados = 0; 
-      let totalPendiente = 0;
-      let gastosPorCategoria = {};
-
-      // 3. Revisamos cada transacción una por una
-      const transacciones = data || [];
-      for (let i = 0; i < transacciones.length; i++) {
-        let item = transacciones[i];
-        
-        // Convertimos la fecha de la base de datos a un formato limpio "YYYY-MM"
-        // Asegurándonos de que no se rompa si la fecha viene nula
-        if (!item.fecha) continue;
-        const fechaLimpia = item.fecha.substring(0, 7); 
-        
-        // Si el mes de la transacción es igual al mes seleccionado, ¡lo sumamos!
-        if (fechaLimpia === mesSelector) {
-          const monto = parseFloat(item.monto);
-          
-          if (item.tipo === 'Ingreso') {
-            totalIngresos += monto;
-          } else {
-            if (item.estado === 'Pagado') {
-              totalGastosPagados += monto;
-              // Sumar a la categoría para el gráfico
-              if (!gastosPorCategoria[item.categoria]) {
-                gastosPorCategoria[item.categoria] = 0;
-              }
-              gastosPorCategoria[item.categoria] += monto;
-            } else if (item.estado === 'Pendiente') {
-              totalPendiente += monto;
-            }
-          }
+      BASE_DE_DATOS_LOCAL.forEach(i => {
+        if (i.fecha && i.fecha.substring(0,7) === mes) {
+          let m = parseFloat(i.monto);
+          if (i.tipo === 'Ingreso') in_ += m;
+          else if (i.estado === 'Pagado') { gas += m; cats[i.categoria] = (cats[i.categoria] || 0) + m; }
+          else pen += m;
         }
-      }
+      });
 
-      // 4. Actualizamos los textos en la pantalla
-      document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
-      document.getElementById('total-gastos').innerText = `$${totalGastosPagados.toFixed(2)}`;
-      document.getElementById('total-pendiente').innerText = `$${totalPendiente.toFixed(2)}`;
+      document.getElementById('total-ingresos').innerText = `$${in_.toFixed(2)}`;
+      document.getElementById('total-gastos').innerText = `$${gas.toFixed(2)}`;
+      document.getElementById('total-pendiente').innerText = `$${pen.toFixed(2)}`;
+      document.getElementById('alerta-sobregiro').classList.toggle('hidden', !((gas + pen) > in_ && in_ > 0));
 
-      // 5. Alerta de sobregiro
-      const alerta = document.getElementById('alerta-sobregiro');
-      if ((totalGastosPagados + totalPendiente) > totalIngresos && totalIngresos > 0) {
-        alerta.classList.remove('hidden');
-      } else {
-        alerta.classList.add('hidden');
-      }
-
-      // 6. Dibujar la Gráfica
-      const labels = Object.keys(gastosPorCategoria);
-      const valores = Object.values(gastosPorCategoria);
-      const canvas = document.getElementById('gastosChart');
-      
-      // Prevenir error si el canvas no existe en ese momento
-      if (!canvas) return; 
-      const ctx = canvas.getContext('2d');
-      
-      if(chartInstance) {
-        chartInstance.destroy();
-      }
-      
-      if(labels.length > 0) {
+      const ctx = document.getElementById('gastosChart').getContext('2d');
+      if(chartInstance) chartInstance.destroy();
+      if(Object.keys(cats).length > 0) {
         chartInstance = new Chart(ctx, {
           type: 'doughnut',
-          data: { 
-            labels: labels, 
-            datasets: [{ 
-              data: valores, 
-              backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] 
-            }] 
-          },
-          options: { 
-            plugins: { 
-              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } 
-            } 
-          }
+          data: { labels: Object.keys(cats), datasets: [{ data: Object.values(cats), backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6'] }] },
+          options: { plugins: { legend: { position: 'bottom' } } }
         });
       }
     }
 
-    // CALENDARIO MEJORADO
-    async function cargarCalendario() {
-      const { data, error } = await db.from('transacciones').select('*');
-      if (error) return;
-      
-      const eventos = (data || []).map(item => ({
-        id: item.id,
-        // Eliminada la descripción del título para que no se vea feo ni se partan las palabras
-        title: `${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto}`,
-        start: item.fecha,
-        color: item.tipo === 'Ingreso' ? '#22c55e' : (item.estado === 'Pendiente' ? '#f59e0b' : '#ef4444'),
-        extendedProps: { estado: item.estado, descripcion: item.descripcion || item.categoria }
+    function renderizarCalendario() {
+      const ev = BASE_DE_DATOS_LOCAL.map(i => ({
+        id: i.id, title: `${i.tipo === 'Ingreso' ? '+' : '-'}$${i.monto}`, start: i.fecha,
+        color: i.tipo === 'Ingreso' ? '#22c55e' : (i.estado === 'Pendiente' ? '#f59e0b' : '#ef4444'),
+        extendedProps: { estado: i.estado, desc: i.descripcion || i.categoria }
       }));
 
-      const calendarEl = document.getElementById('calendar');
-      
-      setTimeout(() => {
-        if (!calendarInstance) {
-          calendarInstance = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
-            events: eventos,
-            height: 'auto',
-            locale: 'es',
-            buttonText: { today: 'Hoy' }, // Solucionado el "today"
-            headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
-            eventClick: async function(info) {
-              if (info.event.extendedProps.estado === 'Pendiente') {
-                // Ahora te muestra el nombre en el cartelito de confirmación, aunque no esté en el cuadrito
-                if (confirm(`¿Marcar "${info.event.extendedProps.descripcion}" como pagado hoy?`)) {
-                  const { error } = await db.from('transacciones').update({estado: 'Pagado'}).eq('id', info.event.id);
-                  if(!error) { alert('Factura pagada.'); cargarCalendario(); }
-                }
+      const el = document.getElementById('calendar');
+      if (!calendarInstance) {
+        calendarInstance = new FullCalendar.Calendar(el, {
+          initialView: 'dayGridMonth', events: ev, height: 'auto', locale: 'es', buttonText: { today: 'Hoy' },
+          headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
+          eventClick: async function(i) {
+            if (i.event.extendedProps.estado === 'Pendiente') {
+              if (confirm(`¿Pagar "${i.event.extendedProps.desc}"?`)) {
+                await db.from('transacciones').update({estado: 'Pagado'}).eq('id', i.event.id);
+                sincronizarDatosNube(); // Refrescar todo
               }
             }
-          });
-          calendarInstance.render();
-        } else {
-          calendarInstance.removeAllEvents();
-          calendarInstance.addEventSource(eventos);
-          calendarInstance.updateSize(); 
-        }
-      }, 50);
+          }
+        });
+        calendarInstance.render();
+      } else {
+        calendarInstance.removeAllEvents();
+        calendarInstance.addEventSource(ev);
+        calendarInstance.updateSize();
+      }
     }
 
-    async function exportarCSV() {
-      const { data } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
-      if (!data || data.length === 0) return alert('No hay datos.');
-      const csvRows = [['Fecha', 'Tipo', 'Estado', 'Categoría', 'Descripción', 'Monto'].join(',')];
-      data.forEach(row => csvRows.push([row.fecha, row.tipo, row.estado, `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto].join(',')));
-      const a = document.createElement('a');
-      a.href = window.URL.createObjectURL(new Blob([csvRows.join('\n')], { type: 'text/csv' }));
-      a.download = `Finanzas_${new Date().toISOString().split('T')[0]}.csv`;
-      a.click();
-    }
+    // --- ACCIONES A LA BASE DE DATOS ---
+
+    document.getElementById('finance-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tipoRaw = document.getElementById('tipo').value;
+      const t = tipoRaw === 'Factura' ? 'Gasto' : tipoRaw;
+      const es = tipoRaw === 'Factura' ? 'Pendiente' : 'Pagado';
+      const f = document.getElementById('fecha').value;
+      
+      let ins = [{ tipo: t, estado: es, monto: parseFloat(document.getElementById('monto').value), categoria: document.getElementById('categoria').value, fecha: f, descripcion: document.getElementById('descripcion').value }];
+      
+      if (document.getElementById('recurrente').checked) {
+        let fd = new Date(f); fd.setMonth(fd.getMonth() + 1);
+        ins.push({...ins[0], estado: 'Pendiente', tipo: 'Gasto', fecha: fd.toISOString().split('T')[0], descripcion: ins[0].descripcion + ' (Auto)'});
+      }
+      
+      await db.from('transacciones').insert(ins);
+      document.getElementById('finance-form').reset();
+      document.getElementById('fecha').valueAsDate = new Date();
+      sincronizarDatosNube();
+      alert('Guardado');
+    });
+
+    async function borrarRegistro(id) { if(confirm('¿Borrar?')) { await db.from('transacciones').delete().eq('id', id); sincronizarDatosNube(); } }
+    function abrirModal(id) { const i = BASE_DE_DATOS_LOCAL.find(x => x.id === id); if(i) { document.getElementById('e-id').value = i.id; document.getElementById('e-monto').value = i.monto; document.getElementById('e-fecha').value = i.fecha; document.getElementById('e-desc').value = i.descripcion || ''; document.getElementById('modal-editar').classList.remove('hidden'); } }
+    function cerrarModal() { document.getElementById('modal-editar').classList.add('hidden'); }
+    async function guardarEdicion() { await db.from('transacciones').update({ monto: document.getElementById('e-monto').value, fecha: document.getElementById('e-fecha').value, descripcion: document.getElementById('e-desc').value }).eq('id', document.getElementById('e-id').value); cerrarModal(); sincronizarDatosNube(); alert('Actualizado'); }
+    function exportarCSV() { const c = [['Fecha','Tipo','Estado','Categoría','Descripción','Monto'].join(',')]; BASE_DE_DATOS_LOCAL.forEach(r => c.push([r.fecha,r.tipo,r.estado,`"${r.categoria}"`,`"${r.descripcion||''}"`,r.monto].join(','))); const a = document.createElement('a'); a.href = window.URL.createObjectURL(new Blob([c.join('\n')],{type:'text/csv'})); a.download = 'Finanzas.csv'; a.click(); }
   </script>
 </body>
 </html>
