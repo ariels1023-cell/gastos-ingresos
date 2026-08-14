@@ -113,30 +113,37 @@
     </div>
   </div>
 
-  <!-- PESTAÑA 3: ANÁLISIS -->
+  <!-- PESTAÑA 3: ANÁLISIS INTELIGENTE -->
   <div id="view-analisis" class="view-section hidden space-y-4">
     <div class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-between">
       <label class="text-sm font-bold text-slate-700">Mes a analizar:</label>
       <input type="month" id="mes-analisis" class="p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm" onchange="cargarAnalisis()">
     </div>
 
-    <div class="grid grid-cols-2 gap-4">
-      <div class="bg-white p-4 rounded-2xl shadow-sm text-center border-t-4 border-green-500">
-        <p class="text-[10px] text-slate-500 uppercase font-bold">Ingresos Reales</p>
-        <p id="total-ingresos" class="text-xl font-bold text-slate-800">$0.00</p>
+    <!-- Cajas de Resumen Inteligente -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-white p-3 rounded-2xl shadow-sm text-center border-t-4 border-green-500 flex flex-col justify-center">
+        <p class="text-[10px] text-slate-500 uppercase font-bold">Ingresos</p>
+        <p id="total-ingresos" class="text-lg font-bold text-slate-800">$0.00</p>
       </div>
-      <div class="bg-white p-4 rounded-2xl shadow-sm text-center border-t-4 border-red-500">
-        <p class="text-[10px] text-slate-500 uppercase font-bold">Gastos Reales</p>
-        <p id="total-gastos" class="text-xl font-bold text-slate-800">$0.00</p>
+      <div class="space-y-3">
+        <div class="bg-white p-2 rounded-2xl shadow-sm text-center border-l-4 border-red-500">
+          <p class="text-[10px] text-slate-500 uppercase font-bold">Ya Pagado</p>
+          <p id="total-gastos" class="text-sm font-bold text-slate-800">$0.00</p>
+        </div>
+        <div class="bg-white p-2 rounded-2xl shadow-sm text-center border-l-4 border-orange-400">
+          <p class="text-[10px] text-slate-500 uppercase font-bold">Por Pagar</p>
+          <p id="total-pendiente" class="text-sm font-bold text-slate-800">$0.00</p>
+        </div>
       </div>
     </div>
     
     <div id="alerta-sobregiro" class="hidden bg-red-100 text-red-800 p-4 rounded-xl text-sm font-bold text-center">
-      ⚠️ Tus gastos superan tus ingresos este mes.
+      ⚠️ Cuidado: Tus compromisos (pagados + pendientes) superan tus ingresos este mes.
     </div>
 
     <div class="bg-white p-4 rounded-2xl shadow-sm">
-      <p class="text-sm font-bold text-slate-800 mb-3 text-center">Distribución de Gastos</p>
+      <p class="text-sm font-bold text-slate-800 mb-3 text-center">En qué has gastado (Pagado)</p>
       <canvas id="gastosChart"></canvas>
     </div>
   </div>
@@ -305,30 +312,56 @@
       if (!error) { cerrarModalEditar(); cargarHistorial(); alert('Actualizado'); }
     }
 
-    // ANÁLISIS
+    // ANÁLISIS INTELIGENTE
     async function cargarAnalisis() {
       const mes = document.getElementById('mes-analisis').value;
-      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`).eq('estado', 'Pagado');
+      // Ahora pedimos TODO lo del mes (sin filtrar por Pagado), para poder separar nosotros la lógica
+      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`);
       if(error) return;
 
-      let totalIngresos = 0; let totalGastos = 0; let gastosPorCategoria = {};
-      data.forEach(item => {
-        if (item.tipo === 'Ingreso') totalIngresos += parseFloat(item.monto);
-        else { let m = parseFloat(item.monto); totalGastos += m; gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + m; }
+      let totalIngresos = 0; 
+      let totalGastosPagados = 0; 
+      let totalPendiente = 0;
+      let gastosPorCategoria = {};
+
+      (data || []).forEach(item => {
+        const monto = parseFloat(item.monto);
+        
+        if (item.tipo === 'Ingreso') {
+          totalIngresos += monto;
+        } else if (item.tipo === 'Gasto') {
+          if (item.estado === 'Pagado') {
+            totalGastosPagados += monto;
+            gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + monto;
+          } else if (item.estado === 'Pendiente') {
+            totalPendiente += monto;
+          }
+        }
       });
 
+      // Actualizar la interfaz
       document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
-      document.getElementById('total-gastos').innerText = `$${totalGastos.toFixed(2)}`;
-      document.getElementById('alerta-sobregiro').classList.toggle('hidden', !(totalGastos > totalIngresos && totalIngresos > 0));
+      document.getElementById('total-gastos').innerText = `$${totalGastosPagados.toFixed(2)}`;
+      document.getElementById('total-pendiente').innerText = `$${totalPendiente.toFixed(2)}`;
 
+      // Lógica inteligente de advertencia: Si lo que ya pagué + lo que DEBO pagar supera el sueldo
+      const alerta = document.getElementById('alerta-sobregiro');
+      if ((totalGastosPagados + totalPendiente) > totalIngresos && totalIngresos > 0) {
+        alerta.classList.remove('hidden');
+      } else {
+        alerta.classList.add('hidden');
+      }
+
+      // Gráfica de dona (Solo dibuja lo que YA se pagó)
       const labels = Object.keys(gastosPorCategoria);
       const valores = Object.values(gastosPorCategoria);
       const ctx = document.getElementById('gastosChart').getContext('2d');
       if(chartInstance) chartInstance.destroy();
+      
       if(labels.length > 0) {
         chartInstance = new Chart(ctx, {
           type: 'doughnut',
-          data: { labels, datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'] }] },
+          data: { labels, datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] }] },
           options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
         });
       }
