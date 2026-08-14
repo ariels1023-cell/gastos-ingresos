@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Finanzas Pro</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%232563eb%22/><text x=%2250%%22 y=%2250%%22 font-size=%2265%22 text-anchor=%22middle%22 dy=%22.35em%22>💰</text></svg>">
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto mb-24">
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 max-w-md mx-auto mb-24 relative">
 
   <header class="mb-4 flex justify-between items-center">
     <h1 class="text-2xl font-bold text-slate-900">Mis Finanzas</h1>
-    <button onclick="exportarCSV()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700">⬇️ Exportar CSV</button>
+    <button onclick="exportarCSV()" class="text-xs bg-slate-800 text-white px-3 py-1.5 rounded-lg hover:bg-slate-700">⬇️ CSV</button>
   </header>
 
   <!-- PESTAÑA 1: REGISTRO -->
@@ -71,7 +71,18 @@
     </form>
   </div>
 
-  <!-- PESTAÑA 2: ANÁLISIS -->
+  <!-- PESTAÑA 2: HISTORIAL (NUEVA) -->
+  <div id="view-historial" class="view-section hidden space-y-3">
+    <div class="bg-white p-3 rounded-xl shadow-sm flex justify-between items-center mb-2">
+      <h2 class="text-sm font-bold text-slate-800">Últimos Movimientos</h2>
+      <button onclick="cargarHistorial()" class="text-xs bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-slate-200">🔄 Recargar</button>
+    </div>
+    <div id="lista-historial" class="space-y-3">
+      <p class="text-center text-slate-400 text-sm py-4">Cargando...</p>
+    </div>
+  </div>
+
+  <!-- PESTAÑA 3: ANÁLISIS -->
   <div id="view-analisis" class="view-section hidden space-y-4">
     <div class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-between">
       <label class="text-sm font-bold text-slate-700">Mes a analizar:</label>
@@ -99,39 +110,67 @@
     </div>
   </div>
 
-  <!-- PESTAÑA 3: CALENDARIO -->
+  <!-- PESTAÑA 4: CALENDARIO -->
   <div id="view-calendario" class="view-section hidden bg-white p-4 rounded-2xl shadow-sm">
     <p class="text-xs text-slate-500 mb-2 text-center">Toca los eventos <span class="text-orange-500 font-bold">naranjas</span> para marcarlos como pagados.</p>
     <div id="calendar"></div>
   </div>
 
-  <!-- NAVEGACIÓN INFERIOR -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around p-3 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
-    <button onclick="cambiarVista('registro')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">➕</span><span class="text-[10px] font-bold uppercase mt-1">Nuevo</span>
+  <!-- MODAL DE EDICIÓN -->
+  <div id="modal-editar" class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-bold text-lg text-slate-800">Editar Movimiento</h3>
+        <button onclick="cerrarModalEditar()" class="text-slate-400 hover:text-red-500 text-xl font-bold">×</button>
+      </div>
+      <input type="hidden" id="edit-id">
+      
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Monto ($)</label>
+        <input type="number" step="0.01" id="edit-monto" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Fecha</label>
+        <input type="date" id="edit-fecha" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Descripción</label>
+        <input type="text" id="edit-descripcion" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg">
+      </div>
+      
+      <button onclick="guardarEdicion()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl shadow-md">Guardar Cambios</button>
+    </div>
+  </div>
+
+  <!-- NAVEGACIÓN INFERIOR (Añadimos un cuarto botón) -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-between p-3 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
+    <button onclick="cambiarVista('registro')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">➕</span><span class="text-[9px] font-bold uppercase mt-1">Nuevo</span>
     </button>
-    <button onclick="cambiarVista('analisis')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">📊</span><span class="text-[10px] font-bold uppercase mt-1">Análisis</span>
+    <button onclick="cambiarVista('historial')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">📋</span><span class="text-[9px] font-bold uppercase mt-1">Historial</span>
     </button>
-    <button onclick="cambiarVista('calendario')" class="flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
-      <span class="text-2xl">📅</span><span class="text-[10px] font-bold uppercase mt-1">Calendario</span>
+    <button onclick="cambiarVista('analisis')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">📊</span><span class="text-[9px] font-bold uppercase mt-1">Análisis</span>
+    </button>
+    <button onclick="cambiarVista('calendario')" class="flex-1 flex flex-col items-center text-slate-400 hover:text-blue-600 focus:text-blue-600">
+      <span class="text-2xl">📅</span><span class="text-[9px] font-bold uppercase mt-1">Calendario</span>
     </button>
   </nav>
 
   <!-- LÓGICA PRINCIPAL -->
   <script>
     const SUPABASE_URL = 'https://qdrrpmvwppbdysnzsudc.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; 
+    const SUPABASE_KEY = 'sb_publishable_TN7qJLGGYto5g8cSCFFYXQ_KxvFWLgc'; // ¡VUELVE A PEGAR TU LLAVE AQUÍ!
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Inicializaciones
     document.getElementById('fecha').valueAsDate = new Date();
     document.getElementById('mes-analisis').value = new Date().toISOString().slice(0, 7);
     
     let chartInstance = null;
     let calendarInstance = null;
+    let listaTransacciones = []; // Guardamos los datos para poder editarlos sin recargar
 
-    // Cambiar de Pestañas
     function cambiarVista(vista) {
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       document.getElementById('view-' + vista).classList.remove('hidden');
@@ -139,9 +178,10 @@
       
       if (vista === 'analisis') cargarAnalisis();
       if (vista === 'calendario') cargarCalendario();
+      if (vista === 'historial') cargarHistorial();
     }
 
-    // Guardar Transacción (Con lógica de recurrencia)
+    // FORMULARIO NUEVO REGISTRO
     document.getElementById('finance-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btn-guardar');
@@ -156,21 +196,14 @@
       const descripcion = document.getElementById('descripcion').value;
       const esRecurrente = document.getElementById('recurrente').checked;
 
-      // Guardar el registro actual
       let inserciones = [{ tipo, estado, monto, categoria, fecha, descripcion }];
 
-      // Si es recurrente, clonamos para el mes siguiente como "Pendiente"
       if (esRecurrente) {
         let fechaActual = new Date(fecha);
         fechaActual.setMonth(fechaActual.getMonth() + 1);
-        const fechaMesSiguiente = fechaActual.toISOString().split('T')[0];
-        
         inserciones.push({ 
-          tipo: 'Gasto', 
-          estado: 'Pendiente', 
-          monto, 
-          categoria, 
-          fecha: fechaMesSiguiente, 
+          tipo: 'Gasto', estado: 'Pendiente', monto, categoria, 
+          fecha: fechaActual.toISOString().split('T')[0], 
           descripcion: descripcion + ' (Automático)' 
         });
       }
@@ -186,21 +219,98 @@
       btn.disabled = false; btn.innerText = 'Guardar Transacción';
     });
 
-    // Cargar Análisis y Gráficos
-    async function cargarAnalisis() {
-      const mes = document.getElementById('mes-analisis').value; // Formato YYYY-MM
-      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`).eq('estado', 'Pagado');
+    // CARGAR HISTORIAL (CON BORRAR Y EDITAR)
+    async function cargarHistorial() {
+      const contenedor = document.getElementById('lista-historial');
+      contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">Cargando...</p>';
       
+      // Traemos las últimas 50 transacciones
+      const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false }).limit(50);
+      
+      if (error) {
+        contenedor.innerHTML = '<p class="text-center text-red-500 text-sm">Error cargando historial.</p>';
+        return;
+      }
+      
+      listaTransacciones = data || [];
+
+      if (listaTransacciones.length === 0) {
+        contenedor.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">No hay movimientos.</p>';
+        return;
+      }
+
+      contenedor.innerHTML = listaTransacciones.map(item => `
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex flex-col space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="font-bold text-sm text-slate-800">${item.descripcion || item.categoria}</p>
+              <p class="text-[11px] text-slate-400">${item.categoria} • ${item.fecha} ${item.estado === 'Pendiente' ? '⏳' : ''}</p>
+            </div>
+            <span class="font-bold text-sm ${item.tipo === 'Ingreso' ? 'text-green-600' : (item.estado === 'Pendiente' ? 'text-orange-500' : 'text-red-500')}">
+              ${item.tipo === 'Ingreso' ? '+' : '-'}$${parseFloat(item.monto).toFixed(2)}
+            </span>
+          </div>
+          <div class="flex justify-end space-x-2 border-t border-slate-50 pt-2">
+            <button onclick="abrirModalEditar('${item.id}')" class="text-[11px] bg-blue-50 text-blue-600 px-2 py-1 rounded font-bold hover:bg-blue-100">✏️ Editar</button>
+            <button onclick="borrarTransaccion('${item.id}')" class="text-[11px] bg-red-50 text-red-600 px-2 py-1 rounded font-bold hover:bg-red-100">🗑️ Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // FUNCIONES DE EDICIÓN Y BORRADO
+    async function borrarTransaccion(id) {
+      if (confirm('¿Estás seguro de que deseas borrar este registro?')) {
+        const { error } = await db.from('transacciones').delete().eq('id', id);
+        if (error) alert('Error al borrar: ' + error.message);
+        else cargarHistorial(); // Recargar la lista
+      }
+    }
+
+    function abrirModalEditar(id) {
+      const item = listaTransacciones.find(t => t.id === id);
+      if(!item) return;
+
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('edit-monto').value = item.monto;
+      document.getElementById('edit-fecha').value = item.fecha;
+      document.getElementById('edit-descripcion').value = item.descripcion || '';
+      
+      document.getElementById('modal-editar').classList.remove('hidden');
+    }
+
+    function cerrarModalEditar() {
+      document.getElementById('modal-editar').classList.add('hidden');
+    }
+
+    async function guardarEdicion() {
+      const id = document.getElementById('edit-id').value;
+      const monto = parseFloat(document.getElementById('edit-monto').value);
+      const fecha = document.getElementById('edit-fecha').value;
+      const descripcion = document.getElementById('edit-descripcion').value;
+
+      const { error } = await db.from('transacciones').update({ monto, fecha, descripcion }).eq('id', id);
+      
+      if (error) {
+        alert('Error al actualizar: ' + error.message);
+      } else {
+        cerrarModalEditar();
+        cargarHistorial(); // Refrescar lista
+        alert('Movimiento actualizado');
+      }
+    }
+
+    // ANÁLISIS
+    async function cargarAnalisis() {
+      const mes = document.getElementById('mes-analisis').value;
+      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`).eq('estado', 'Pagado');
       if(error) return;
 
-      let totalIngresos = 0;
-      let totalGastos = 0;
-      let gastosPorCategoria = {};
+      let totalIngresos = 0; let totalGastos = 0; let gastosPorCategoria = {};
 
       data.forEach(item => {
-        if (item.tipo === 'Ingreso') {
-          totalIngresos += parseFloat(item.monto);
-        } else {
+        if (item.tipo === 'Ingreso') totalIngresos += parseFloat(item.monto);
+        else {
           let m = parseFloat(item.monto);
           totalGastos += m;
           gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + m;
@@ -214,36 +324,29 @@
       if (totalGastos > totalIngresos && totalIngresos > 0) alerta.classList.remove('hidden');
       else alerta.classList.add('hidden');
 
-      // Dibujar Gráfico
       const labels = Object.keys(gastosPorCategoria);
       const valores = Object.values(gastosPorCategoria);
       
       const ctx = document.getElementById('gastosChart').getContext('2d');
       if(chartInstance) chartInstance.destroy();
-      
-      if(labels.length === 0) return; // No dibujar si no hay gastos
+      if(labels.length === 0) return;
 
       chartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
           labels: labels,
-          datasets: [{ 
-            data: valores, 
-            backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] 
-          }]
+          datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] }]
         },
         options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
       });
     }
 
-    // Cargar Calendario
+    // CALENDARIO
     async function cargarCalendario() {
       const { data, error } = await db.from('transacciones').select('*');
       if (error) return;
       
-      const transacciones = data || [];
-
-      const eventos = transacciones.map(item => ({
+      const eventos = (data || []).map(item => ({
         id: item.id,
         title: `${item.tipo === 'Ingreso' ? '+' : '-'}$${item.monto} ${item.descripcion}`,
         start: item.fecha,
@@ -262,14 +365,10 @@
             locale: 'es',
             headerToolbar: { left: 'prev,next', center: 'title', right: 'today' },
             eventClick: async function(info) {
-              // Lógica de "Marcar como pagado"
               if (info.event.extendedProps.estado === 'Pendiente') {
                 if (confirm(`¿Marcar "${info.event.title}" como pagado hoy?`)) {
                   const { error } = await db.from('transacciones').update({estado: 'Pagado'}).eq('id', info.event.id);
-                  if(!error) {
-                    alert('Factura pagada.');
-                    cargarCalendario(); // Recargar
-                  }
+                  if(!error) { alert('Factura pagada.'); cargarCalendario(); }
                 }
               }
             }
@@ -283,31 +382,19 @@
       }, 50);
     }
 
-    // Exportar a CSV
+    // EXPORTAR CSV
     async function exportarCSV() {
       const { data, error } = await db.from('transacciones').select('*').order('fecha', { ascending: false });
-      if (error || !data || data.length === 0) return alert('No hay datos para exportar.');
-
+      if (error || !data || data.length === 0) return alert('No hay datos.');
       const headers = ['Fecha', 'Tipo', 'Estado', 'Categoría', 'Descripción', 'Monto'];
       const csvRows = [headers.join(',')];
-
       data.forEach(row => {
-        const valores = [
-          row.fecha, row.tipo, row.estado, 
-          `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto
-        ];
-        csvRows.push(valores.join(','));
+        csvRows.push([row.fecha, row.tipo, row.estado, `"${row.categoria}"`, `"${row.descripcion || ''}"`, row.monto].join(','));
       });
-
-      const csvData = new Blob([csvRows.join('\n')], { type: 'text/csv' });
-      const url = window.URL.createObjectURL(csvData);
       const a = document.createElement('a');
-      a.setAttribute('hidden', '');
-      a.setAttribute('href', url);
-      a.setAttribute('download', `Finanzas_${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(a);
+      a.href = window.URL.createObjectURL(new Blob([csvRows.join('\n')], { type: 'text/csv' }));
+      a.download = `Finanzas_${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
-      document.body.removeChild(a);
     }
   </script>
 </body>
