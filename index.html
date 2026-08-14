@@ -312,12 +312,16 @@
       if (!error) { cerrarModalEditar(); cargarHistorial(); alert('Actualizado'); }
     }
 
-    // ANÁLISIS INTELIGENTE
+    // ANÁLISIS INTELIGENTE (Corregido)
     async function cargarAnalisis() {
-      const mes = document.getElementById('mes-analisis').value;
-      // Ahora pedimos TODO lo del mes (sin filtrar por Pagado), para poder separar nosotros la lógica
-      const { data, error } = await db.from('transacciones').select('*').like('fecha', `${mes}%`);
-      if(error) return;
+      const mes = document.getElementById('mes-analisis').value; // Ej: "2026-08"
+      
+      // Descargamos los datos sin el filtro de texto de Supabase para evitar el error de formato
+      const { data, error } = await db.from('transacciones').select('*');
+      if(error) {
+        console.error('Error:', error.message);
+        return;
+      }
 
       let totalIngresos = 0; 
       let totalGastosPagados = 0; 
@@ -325,26 +329,29 @@
       let gastosPorCategoria = {};
 
       (data || []).forEach(item => {
-        const monto = parseFloat(item.monto);
-        
-        if (item.tipo === 'Ingreso') {
-          totalIngresos += monto;
-        } else if (item.tipo === 'Gasto') {
-          if (item.estado === 'Pagado') {
-            totalGastosPagados += monto;
-            gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + monto;
-          } else if (item.estado === 'Pendiente') {
-            totalPendiente += monto;
+        // Filtramos aquí para que solo sume los datos del mes seleccionado en la pantalla
+        if (item.fecha && item.fecha.startsWith(mes)) {
+          const monto = parseFloat(item.monto);
+          
+          if (item.tipo === 'Ingreso') {
+            totalIngresos += monto;
+          } else if (item.tipo === 'Gasto') {
+            if (item.estado === 'Pagado') {
+              totalGastosPagados += monto;
+              gastosPorCategoria[item.categoria] = (gastosPorCategoria[item.categoria] || 0) + monto;
+            } else if (item.estado === 'Pendiente') {
+              totalPendiente += monto;
+            }
           }
         }
       });
 
-      // Actualizar la interfaz
+      // Actualizar la interfaz con los nuevos totales
       document.getElementById('total-ingresos').innerText = `$${totalIngresos.toFixed(2)}`;
       document.getElementById('total-gastos').innerText = `$${totalGastosPagados.toFixed(2)}`;
       document.getElementById('total-pendiente').innerText = `$${totalPendiente.toFixed(2)}`;
 
-      // Lógica inteligente de advertencia: Si lo que ya pagué + lo que DEBO pagar supera el sueldo
+      // Alerta inteligente de sobregiro
       const alerta = document.getElementById('alerta-sobregiro');
       if ((totalGastosPagados + totalPendiente) > totalIngresos && totalIngresos > 0) {
         alerta.classList.remove('hidden');
@@ -352,16 +359,23 @@
         alerta.classList.add('hidden');
       }
 
-      // Gráfica de dona (Solo dibuja lo que YA se pagó)
+      // Dibujar la dona de gastos pagados
       const labels = Object.keys(gastosPorCategoria);
       const valores = Object.values(gastosPorCategoria);
       const ctx = document.getElementById('gastosChart').getContext('2d');
+      
       if(chartInstance) chartInstance.destroy();
       
       if(labels.length > 0) {
         chartInstance = new Chart(ctx, {
           type: 'doughnut',
-          data: { labels, datasets: [{ data: valores, backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] }] },
+          data: { 
+            labels: labels, 
+            datasets: [{ 
+              data: valores, 
+              backgroundColor: ['#3b82f6', '#ef4444', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#64748b'] 
+            }] 
+          },
           options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
         });
       }
